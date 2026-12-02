@@ -307,6 +307,42 @@ components:
 
     # ---- Response schemas ----
 
+    ProjectLocaleInfo:
+      type: object
+      description: A locale of a project.
+      required:
+        - localeId
+      properties:
+        localeId:
+          $ref: '../api_common.yaml#/components/schemas/LocaleId'
+        description:
+          type: string
+          description: Human-readable locale name.
+          example: French (France)
+
+    ProjectLocaleDefaultWorkflow:
+      type: object
+      description: The default workflow of one target locale of a project.
+      required:
+        - localePair
+      properties:
+        localePair:
+          type: object
+          required:
+            - sourceLocale
+            - targetLocale
+          properties:
+            sourceLocale:
+              $ref: '#/components/schemas/ProjectLocaleInfo'
+            targetLocale:
+              $ref: '#/components/schemas/ProjectLocaleInfo'
+        defaultWorkflowUid:
+          type: string
+          nullable: true
+          pattern: '^[a-z0-9]{12}$'
+          description: UID of the default workflow for the target locale. `null` if none is set.
+          example: 7fe55f5d8d23
+
     UserWorkflowListResponse:
       type: object
       properties:
@@ -358,6 +394,23 @@ components:
                   type: array
                   items:
                     $ref: '#/components/schemas/WorkflowStepSummary'
+
+    ProjectLocaleDefaultWorkflowsResponse:
+      type: object
+      properties:
+        response:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [SUCCESS]
+            data:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ProjectLocaleDefaultWorkflow'
 
   responses:
     Error403ResponseDefinition:

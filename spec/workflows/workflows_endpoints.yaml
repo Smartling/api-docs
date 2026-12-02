@@ -214,3 +214,57 @@ x-paths:
           $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
           $ref: './workflows_common.yaml#/components/responses/Error403ResponseDefinition'
+
+  list_project_locale_default_workflows:
+    get:
+      tags:
+        - workflows
+      summary: List default workflows per project locale
+      operationId: listProjectLocaleDefaultWorkflows
+      description: |
+        Returns one item per active target locale in the project, with the
+        source and target locale of the pair and the UID of the workflow
+        currently set as the default for that target locale.
+
+        Requires one of the following roles: Administrator, Account Owner,
+        Project Manager, Service or Requester, and access to the project.
+        A `404` is returned both when the project does not exist and when the
+        caller has no access to it.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/projectId'
+      responses:
+        '200':
+          description: Default workflows retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: './workflows_common.yaml#/components/schemas/ProjectLocaleDefaultWorkflowsResponse'
+              examples:
+                success:
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        items:
+                          - localePair:
+                              sourceLocale:
+                                localeId: en-US
+                                description: English (United States)
+                              targetLocale:
+                                localeId: fr-FR
+                                description: French (France)
+                            defaultWorkflowUid: 7fe55f5d8d23
+                          - localePair:
+                              sourceLocale:
+                                localeId: en-US
+                                description: English (United States)
+                              targetLocale:
+                                localeId: de-DE
+                                description: German (Germany)
+                            defaultWorkflowUid: null
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: './workflows_common.yaml#/components/responses/Error403ResponseDefinition'
+        '404':
+          $ref: './workflows_common.yaml#/components/responses/Error404ResponseDefinition'
