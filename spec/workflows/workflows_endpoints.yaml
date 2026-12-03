@@ -268,3 +268,54 @@ x-paths:
           $ref: './workflows_common.yaml#/components/responses/Error403ResponseDefinition'
         '404':
           $ref: './workflows_common.yaml#/components/responses/Error404ResponseDefinition'
+
+  update_project_default_workflow:
+    put:
+      tags:
+        - workflows
+      summary: Set the default workflow of a project locale
+      operationId: updateProjectDefaultWorkflow
+      description: |
+        Sets the workflow used by default for a target locale of the project.
+        The call is idempotent: nothing is saved when the workflow is already
+        the default for that locale.
+
+        The project and the workflow must belong to the same account as the
+        caller; otherwise a `4xx` error is returned.
+
+        Requires one of the following roles: Administrator, Account Owner,
+        Project Manager or Service, and access to the project.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './workflows_common.yaml#/components/schemas/DefaultWorkflowUpdateCommand'
+            examples:
+              update:
+                value:
+                  targetLocaleId: fr-FR
+                  workflowUid: 7fe55f5d8d23
+      responses:
+        '200':
+          description: Default workflow set.
+          content:
+            application/json:
+              schema:
+                $ref: '../api_common.yaml#/components/schemas/EmptyResponse'
+              examples:
+                success:
+                  value:
+                    response:
+                      code: SUCCESS
+                      data: null
+        '400':
+          $ref: '../api_common.yaml#/components/responses/Error400ResponseDefinition'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: './workflows_common.yaml#/components/responses/Error403ResponseDefinition'
+        '404':
+          $ref: './workflows_common.yaml#/components/responses/Error404ResponseDefinition'
