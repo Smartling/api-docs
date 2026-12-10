@@ -85,6 +85,109 @@ x-paths:
                         - key: api.workflow.string.validation.workflowStepAccess
                           message: Workflow step not found or not accessible
 
+  submit_locale_strings:
+    put:
+      summary: Submit strings to the next workflow step
+      description: >-
+        Submits strings from their current workflow step to the next step for
+        a single locale. This does the same as **Submit to next step** in the
+        Smartling UI, and lets you complete a workflow step through the API.
+
+
+        Each entry in `strings` pairs a string `hashcode` with the
+        `currentWorkflowStepUid` the string is in. The strings must be in
+        that workflow step. To find workflow step UIDs, use
+        [List workflows](#operation/listWorkflows). One locale, set by
+        `localeId` in the path, is
+        processed per call. A maximum of 1000 strings may be submitted per
+        request.
+
+
+        This endpoint always processes synchronously and returns a `200`
+        response once the strings are processed. The response reports how many
+        strings were submitted and lists each string that could not be
+        submitted, with the reason. A request with some failed strings still
+        returns `200`, so check `failureCount`.
+
+
+        Users can only submit strings in workflow steps they have access to.
+      tags:
+        - workflow-strings
+      operationId: submitWorkflowStringsForLocale
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/projectId'
+        - $ref: '../api_common.yaml#/components/parameters/localeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowStringSubmitCommand'
+            examples:
+              submit:
+                summary: Submit two strings from a workflow step
+                value:
+                  strings:
+                    - currentWorkflowStepUid: 7564fc097a85
+                      hashcode: d41d8cd98f00b204e9800998ecf8427e
+                    - currentWorkflowStepUid: 7564fc097a85
+                      hashcode: 7215ee9c7d9dc229d2921a40e899ec5f
+      x-codeSamples:
+        - lang: curl
+          label: cURL
+          source: |
+            curl -X PUT 'https://api.smartling.com/workflows-strings-api/v2/projects/{projectId}/locales/fr-FR/submittedStrings' \
+              -H 'Authorization: Bearer {accessToken}' \
+              -H 'Content-Type: application/json' \
+              -d '{
+                "strings": [
+                  {
+                    "currentWorkflowStepUid": "7564fc097a85",
+                    "hashcode": "d41d8cd98f00b204e9800998ecf8427e"
+                  },
+                  {
+                    "currentWorkflowStepUid": "7564fc097a85",
+                    "hashcode": "7215ee9c7d9dc229d2921a40e899ec5f"
+                  }
+                ]
+              }'
+      responses:
+        200:
+          description: Strings processed. Check `failureCount` for strings that were not submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowStringSubmitResponse'
+              examples:
+                partial_failure:
+                  summary: One string could not be submitted
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        successCount: 1
+                        failureCount: 1
+                        failures:
+                          - hashcode: 7215ee9c7d9dc229d2921a40e899ec5f
+                            localeId: fr-FR
+                            reason: String was already moved into another step
+        400:
+          $ref: '../api_common.yaml#/components/responses/Error400ResponseDefinition'
+        401:
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        403:
+          description: Caller does not have access to the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '../api_common.yaml#/components/schemas/Error403Response'
+        404:
+          description: Project not found or not accessible.
+          content:
+            application/json:
+              schema:
+                $ref: '../api_common.yaml#/components/schemas/Error404Response'
+
 components:
   schemas:
 
@@ -131,3 +234,91 @@ components:
           description: >-
             Destination workflow step. Must exist, be accessible, and have
             targetLocaleId configured.
+
+    WorkflowStringSubmitCommand:
+      type: object
+      description: >-
+        Command to submit strings in a single locale to the next workflow step.
+      required:
+        - strings
+      properties:
+        strings:
+          type: array
+          description: >-
+            Strings to submit, each with the workflow step it is currently in.
+            At most 1000 strings per request.
+          minItems: 1
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/WorkflowStringSubmitItem'
+
+    WorkflowStringSubmitItem:
+      type: object
+      description: A string and the workflow step it is currently in.
+      required:
+        - currentWorkflowStepUid
+        - hashcode
+      properties:
+        currentWorkflowStepUid:
+          allOf:
+            - $ref: '../api_common.yaml#/components/schemas/WorkflowStepUid'
+          description: >-
+            Workflow step the string is currently in. The string must be in this
+            step for the submit to succeed.
+        hashcode:
+          allOf:
+            - $ref: '../api_common.yaml#/components/schemas/Hashcode'
+          description: Hashcode of the string to submit.
+
+    WorkflowStringSubmitResponse:
+      type: object
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              type: string
+              enum:
+                - SUCCESS
+            data:
+              type: object
+              required:
+                - successCount
+                - failureCount
+                - failures
+              properties:
+                successCount:
+                  type: integer
+                  description: Number of strings submitted successfully.
+                failureCount:
+                  type: integer
+                  description: Number of strings that could not be submitted.
+                failures:
+                  type: array
+                  description: Details for each string that could not be submitted.
+                  items:
+                    $ref: '#/components/schemas/WorkflowStringSubmitFailure'
+
+    WorkflowStringSubmitFailure:
+      type: object
+      description: A string that could not be submitted.
+      required:
+        - hashcode
+        - localeId
+      properties:
+        hashcode:
+          allOf:
+            - $ref: '../api_common.yaml#/components/schemas/Hashcode'
+          description: Hashcode of the string that failed.
+        localeId:
+          allOf:
+            - $ref: '../api_common.yaml#/components/schemas/LocaleId'
+          description: Locale in which the failure occurred.
+        reason:
+          type: string
+          description: Human-readable reason the string could not be submitted.
