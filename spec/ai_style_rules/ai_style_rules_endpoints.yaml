@@ -97,7 +97,7 @@ x-paths:
       summary: Export style rule sets' resolved rules as ZIP
       description: |
         One CSV per selected set, zipped, each exactly what
-        `GET .../style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` returns for that set. Between
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` returns for that set. Between
         1 and 100 sets per request.
 
         Entries are named `{name}.csv` after the set, with the name sanitized the way a single-set
@@ -113,7 +113,7 @@ x-paths:
         A zip rather than one concatenated CSV: a CSV row identifies only its locale pair, and an
         account may hold several sets for the same pair, so concatenated rows would be
         indistinguishable. For a single set use
-        `GET .../style-rule-sets/{styleRuleSetUid}/resolved-rules/csv`.
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv`.
 
         Available to Account Owners, Project Managers and Smartling Admins.
       parameters:
@@ -263,7 +263,7 @@ x-paths:
       description: |
         Returns this set's rules over everything it inherits. It is built from **the set**, not from
         the locale pair and linguistic package it resolves through, and it is exactly what
-        `GET .../style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` exports.
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` exports.
         `sourceStyleRuleSetUid` on each item is `{styleRuleSetUid}` for the values this set defines
         itself, and `null` for the values it inherits, since no style rule set is merged beneath
         another one. `customized` is `true` when the value comes from the account default rules or a
@@ -277,13 +277,13 @@ x-paths:
 
         For a set that a resolution reaches — a package-scoped set its packages resolve to, or an
         account-level set that is its pair's default — this is also what the pair resolves to
-        (`GET .../resolved-rules`). For one that no resolution reaches — an account-level set with
+        (`GET /accounts/{accountUid}/resolved-rules`). For one that no resolution reaches — an account-level set with
         `defaultForLocalePair: false` — it is still this set's rules, though translation does not currently use
-        them. For an account-level set, `defaultForLocalePair` on `GET .../{styleRuleSetUid}` says
+        them. For an account-level set, `defaultForLocalePair` on `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}` says
         which case applies.
 
-        There is deliberately no `/style-rule-sets/{styleRuleSetUid}/rules`: the items whose
-        `sourceStyleRuleSetUid` equals `{styleRuleSetUid}` are the values this set defines itself.
+        To get only the values this set defines itself, take the items whose
+        `sourceStyleRuleSetUid` equals `{styleRuleSetUid}`.
 
         Available to Account Owners, Project Managers and Smartling Admins.
       parameters:
@@ -339,10 +339,10 @@ x-paths:
         top. The download is named after the set.
 
         It is built from **the set**, not from the locale pair it resolves through, and holds
-        exactly what `GET .../style-rule-sets/{styleRuleSetUid}/resolved-rules` returns, including
+        exactly what `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules` returns, including
         for a set that no resolution reaches.
 
-        For several sets at once use `GET .../style-rule-sets/resolved-rules/zip`.
+        For several sets at once use `GET /accounts/{accountUid}/style-rule-sets/resolved-rules/zip`.
 
         Available to Account Owners, Project Managers and Smartling Admins.
       parameters:
@@ -368,7 +368,7 @@ x-paths:
                     Source Language Id,Target Locale Id,Category,Rules
                     en,fr-FR,Audience,Small-business owners in France who sell online; most have no technical background.
                     en,fr-FR,Currency,"Place the euro sign after the amount with a space, and use a comma as the decimal separator: 12,50 €."
-                  description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording. The service ends each line with CRLF; shown here with LF.'
+                  description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording. Lines end with CRLF; shown here with LF.'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -438,7 +438,7 @@ x-paths:
       summary: List the style rule set each target locale of a package uses
       description: |
         The style rule set a resolution under this linguistic package uses for each of its target
-        locales, as the same `StyleRuleSet` rows `GET .../style-rule-sets` returns: one per target
+        locales, as the same `StyleRuleSet` rows `GET /accounts/{accountUid}/style-rule-sets` returns: one per target
         locale that has a set, sorted by `targetLocaleId`.
 
         - A set whose `linguisticPackages` includes this package is the locale's package-specific set.
@@ -455,7 +455,7 @@ x-paths:
 
         The fallback follows resolution, as the list's synthetic rows do: a set that is not the
         pair's default is skipped, so a pair whose only sets are not its default shows the synthetic
-        row here and in `GET .../style-rule-sets`.
+        row here and in `GET /accounts/{accountUid}/style-rule-sets`.
 
         The package's locales come from the Linguistic Packages API. Its source locale is reduced to
         its language (`en-US` becomes `en`), the `sourceLanguageId` of the pairs. A set linked to
@@ -861,7 +861,7 @@ components:
                       message: 'Automated style guides not found: [2f3da731a7b6]'
                       details: null
             style_rule_set_not_found_get:
-              summary: No such style rule set (GET .../style-rule-sets/{styleRuleSetUid})
+              summary: No such style rule set (GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid})
               value:
                 response:
                   code: VALIDATION_ERROR
@@ -870,7 +870,7 @@ components:
                       message: 'Style rule set not found: 2f3da731a7b6'
                       details: null
             linguistic_package_not_found:
-              summary: 'No such linguistic package in the account (.../linguistic-packages/{linguisticPackageUid}/...)'
+              summary: 'No such linguistic package in the account (/accounts/{accountUid}/linguistic-packages/{linguisticPackageUid}/...)'
               value:
                 response:
                   code: VALIDATION_ERROR
@@ -1010,7 +1010,7 @@ components:
               description: Path of the request field that failed validation.
             errorId:
               type: string
-              description: 'Identifier of a general error, logged by the service together with the exception.'
+              description: 'Identifier of a general error, so that a report of the error can be matched to Smartling''s records.'
     DefaultStyleRuleSet:
       type: object
       description: 'A locale pair''s default style rule set: the account-level set that serves the pair when no linguistic package applies. A pair has at most one; without one, those resolutions merge only the account default rules and the Smartling defaults.'
@@ -1082,7 +1082,7 @@ components:
           type: string
           description: |
             Named like every other identifier in this API, so an item read from a list is usable
-            as-is in a `.../linguistic-packages/{linguisticPackageUid}/...` request.
+            as-is in a `/accounts/{accountUid}/linguistic-packages/{linguisticPackageUid}/...` request.
         name:
           type: string
           nullable: true
@@ -1121,7 +1121,8 @@ components:
         - styleRuleSetCount
       properties:
         targetLocaleId:
-          $ref: '../api_common.yaml#/components/schemas/LocaleId'
+          type: string
+          description: 'Target locale id of the package, e.g. `fr-FR` or `zh-Hant-TW`.'
         localePairId:
           $ref: '#/components/schemas/LocalePairId'
         styleRuleSetCount:
@@ -1212,7 +1213,7 @@ components:
           nullable: true
           description: |
             Always present. On a validation error it locates the problem (`field`, `fieldValue`;
-            keys that do not apply are `null`). On a `500` or `502` error it carries `errorId`.
+            keys that do not apply are `null`). On a `500` error it carries `errorId`.
             `null` when the message is not about a particular field, as on a `404`.
           properties:
             field:
@@ -1226,6 +1227,7 @@ components:
             fileName:
               type: string
               nullable: true
+              description: 'Name of a file, when the message is about one; `null` for the operations documented here.'
             row:
               type: integer
               nullable: true
@@ -1283,8 +1285,7 @@ components:
       type: string
       description: |
         The codes of this API's responses: `SUCCESS`, `VALIDATION_ERROR` and `GENERAL_ERROR`;
-        `AUTHORIZATION_ERROR` is a 403. Note `VALIDATION_ERROR` also carries 404s: see the
-        `ServiceNotFound` response.
+        `AUTHORIZATION_ERROR` is a 403. Note `VALIDATION_ERROR` also carries 404s.
       enum:
         - SUCCESS
         - VALIDATION_ERROR
@@ -1350,7 +1351,7 @@ components:
             `null` for a synthetic row (`smartlingDefault: true`): a locale pair's Smartling default, because the
             pair has Smartling defaults or because the account has account default rules.
             Those rows have no account-scoped entity behind them, so they are not addressable under
-            `style-rule-sets/{styleRuleSetUid}`; use `GET /accounts/{accountUid}/resolved-rules` for the
+            `/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}`; use `GET /accounts/{accountUid}/resolved-rules` for the
             merged view of the pair.
             Always non-null when `smartlingDefault` is `false`.
         name:
@@ -1361,13 +1362,13 @@ components:
           description: |
             The pair's own identifier, for every call that selects one pair
             (`GET /accounts/{accountUid}/resolved-rules`,
-            `.../locale-pairs/{localePairId}/default-style-rule-set`). Always present — including on a `smartlingDefault` row whose
-            `styleRuleSetUid` is `null`, where it is the only handle the row has.
+            `GET /accounts/{accountUid}/locale-pairs/{localePairId}/default-style-rule-set`). Always
+            present, including on a `smartlingDefault` row whose `styleRuleSetUid` is `null`, where it is the only handle the row has.
         sourceLanguageId:
           type: string
           description: |
-            Language id, e.g. `en`. Deliberately coarser than the target. Kept alongside
-            `localePairId` so a client can display or filter on one half without splitting the id.
+            Language id, e.g. `en`: a language, not a locale. Returned alongside `localePairId`
+            so a client can display or filter on one half without splitting the id.
         targetLocaleId:
           $ref: '../api_common.yaml#/components/schemas/LocaleId'
         linguisticPackages:

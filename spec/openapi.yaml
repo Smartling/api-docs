@@ -341,9 +341,10 @@ tags:
 
       A **style rule set** holds an account's rules for one locale pair: one rule
       text per category, such as Tone, Audience or Currency. A set is either
-      account-level, serving every translation for its locale pair while it is
-      the pair's default set, or linked to one or more linguistic packages,
-      serving only those packages.
+      account-level or linked to one or more linguistic packages. An
+      account-level set that is its locale pair's default set serves the
+      pair's translations that do not use a linguistic package with its own
+      set; a linked set serves only its packages.
 
       **How rules are resolved.** For a locale pair, the rules that apply are
       merged in layers, each layer overriding the categories it defines:
@@ -355,8 +356,8 @@ tags:
          a linguistic package that has its own style rule set for the pair, that
          package's set instead.
 
-      `GET /ai-style-rules-api/v1/accounts/{accountUid}/resolved-rules` returns
-      the merged result, the same rules an AI translation request sees.
+      `GET /accounts/{accountUid}/resolved-rules` returns the merged result, the
+      same rules an AI translation request sees.
 
       **Locale pairs.** A locale pair is identified by `localePairId`, the
       source language and the target locale joined by a colon, for example
