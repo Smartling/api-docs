@@ -8,7 +8,7 @@ x-paths:
       description: |
         Returns the account's own style rule sets, plus a synthetic row for every locale pair on the
         account that has no default set (`defaultForLocalePair: true`) and either has Smartling defaults
-        or, when the account has any account default rule, is any pair of the account.
+        of its own or, when the account has any account default rule, is any pair of the account.
         Those rows carry `smartlingDefault: true` and `styleRuleSetUid: null`; filters and paging
         apply to the merged result.
 
@@ -18,7 +18,7 @@ x-paths:
 
         Only the pair's default set suppresses the synthetic row, as in resolution. A set with
         `defaultForLocalePair: false`, linked to packages or not, does not: resolution skips it, so
-        Account Level for the pair still reaches the Smartling default.
+        the set that the pair falls back to is still the Smartling default.
 
         Available to Account Owners, Project Managers and Smartling Admins.
       parameters:
@@ -32,13 +32,17 @@ x-paths:
         - name: defaultForLocalePair
           in: query
           required: false
+          description: |
+            `true` returns only the sets that are their locale pair's default. `false` returns only
+            the other rows.
           schema:
             type: boolean
         - name: smartlingDefault
           in: query
           required: false
           description: |
-            `false` excludes the synthetic Smartling default rows, leaving only the account's own sets.
+            `true` returns only the synthetic Smartling default rows. `false` excludes them, leaving
+            only the account's own sets.
           schema:
             type: boolean
       responses:
@@ -82,13 +86,13 @@ x-paths:
                             modifiedByUserUid: 17bec3cca4a7
                             modifiedDate: '2026-03-02T11:07:45Z'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_style_rule_set_resolved_rules_download_zip:
     get:
       tags:
@@ -101,13 +105,13 @@ x-paths:
         1 and 100 sets per request.
 
         Entries are named `{name}.csv` after the set, with the name sanitized the way a single-set
-        download already sanitizes it: control characters, `"`, `\` and `/` removed. Sanitizing can
+        download already sanitizes it: control characters, `"`, `\` and `/` removed, then leading and trailing spaces trimmed. Sanitizing can
         make two distinct names equal — set names are unique per account but unrestricted in
         content, so `Team/A` and `Team\A` both reduce to `TeamA` — and it can empty a name
         entirely. Whenever the sanitized names of two entries in one zip would collide — compared
-        case-insensitively, as most desktop file systems compare them on extract — or a name
-        sanitizes to nothing, every affected entry is named
-        `{name} ({styleRuleSetUid}).csv` instead. No entry is ever dropped or overwritten, so the
+        case-insensitively, as most desktop file systems compare them on extract — every affected
+        entry is named `{name} ({styleRuleSetUid}).csv` instead. An entry whose name sanitizes to
+        nothing is named `({styleRuleSetUid}).csv`. No entry is ever dropped or overwritten, so the
         zip always holds exactly as many files as sets were requested.
 
         A zip rather than one concatenated CSV: a CSV row identifies only its locale pair, and an
@@ -145,15 +149,15 @@ x-paths:
                 type: string
                 format: binary
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_style_rule_sets_get:
     get:
       tags:
@@ -200,15 +204,15 @@ x-paths:
                         modifiedByUserUid: 17bec3cca4a7
                         modifiedDate: '2026-03-18T09:42:17Z'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_style_rule_set_linguistic_packages_list:
     get:
       tags:
@@ -245,15 +249,15 @@ x-paths:
                           - linguisticPackageUid: 99776ca071f7
                             name: Community Forum FR
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_style_rule_set_resolved_rules_list:
     get:
       tags:
@@ -319,15 +323,15 @@ x-paths:
                             customized: false
                   description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording.'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_style_rule_set_resolved_rules_download_csv:
     get:
       tags:
@@ -370,15 +374,15 @@ x-paths:
                     en,fr-FR,Currency,"Place the euro sign after the amount with a space, and use a comma as the decimal separator: 12,50 €."
                   description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording. Lines end with CRLF; shown here with LF.'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_default_style_rule_set_get:
     get:
       tags:
@@ -423,13 +427,13 @@ x-paths:
                         localePairId: 'en:ja-JP'
                         styleRuleSetUid: null
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_linguistic_package_style_rule_sets_list:
     get:
       tags:
@@ -442,7 +446,7 @@ x-paths:
         locale that has a set, sorted by `targetLocaleId`.
 
         - A set whose `linguisticPackages` includes this package is the locale's package-specific set.
-        - Any other row is the locale's **Account Level** set: the pair's default set
+        - Any other row is the set that the locale falls back to: the pair's default set
           (`defaultForLocalePair: true`) or, when the pair has none, the Smartling default, a
           synthetic row with `smartlingDefault: true` and a `null` `styleRuleSetUid`. It is a live
           reference, not a copy: when the pair's default changes, so does this row.
@@ -457,14 +461,14 @@ x-paths:
         pair's default is skipped, so a pair whose only sets are not its default shows the synthetic
         row here and in `GET /accounts/{accountUid}/style-rule-sets`.
 
-        The package's locales come from the Linguistic Packages API. Its source locale is reduced to
+        The locales are the target locales of the package. Its source locale is reduced to
         its language (`en-US` becomes `en`), the `sourceLanguageId` of the pairs. A set linked to
         the package for a locale the package no longer targets is not listed; it applies again if
         the locale is added back.
 
-        This read answers for any package that API finds for the account, including one that the
-        account's package list leaves out, such as a package used by an LQA project. Such a package
-        cannot be linked to a style rule set, so its view shows only Account Level rows.
+        This read answers for any package of the account, including one used by an LQA project.
+        Such a package cannot be linked to a style rule set, so its view shows only the sets its
+        locales fall back to.
 
         Not paged, since a package's target locales are few, but returned in the standard list shape.
 
@@ -529,13 +533,13 @@ x-paths:
                             modifiedByUserUid: 5d8072424573
                             modifiedDate: '2026-02-03T09:14:27Z'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '404':
-          $ref: '#/components/responses/ServiceNotFound'
+          $ref: '#/components/responses/AiStyleRulesNotFound'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_account_default_rules_list:
     get:
       tags:
@@ -585,13 +589,13 @@ x-paths:
                             modifiedByUserUid: 5d8072424573
                             modifiedDate: '2026-02-27T15:33:08Z'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
   ai_style_rules_resolved_rules_list:
     get:
       tags:
@@ -625,6 +629,7 @@ x-paths:
         - name: includeEmptyRules
           in: query
           required: false
+          description: '`true` also returns the categories that have no rule, with `value: null`.'
           schema:
             type: boolean
             default: false
@@ -658,13 +663,13 @@ x-paths:
                             customized: false
                   description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording.'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/AiStyleRulesValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/AiStyleRulesForbidden'
         '500':
-          $ref: '#/components/responses/GeneralError'
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
 components:
   parameters:
     Limit:
@@ -682,8 +687,8 @@ components:
       in: path
       required: true
       description: |
-        A linguistic package of the account, as the Linguistic Packages API names it
-        (`packageUid` there). A package that API does not return for the account is a `404`.
+        Unique identifier of a linguistic package of the account: the `packageUid` of a project,
+        or a `linguisticPackageUid` that this API returns. An unknown package is a `404`.
       schema:
         type: string
     LinguisticPackageUids:
@@ -692,7 +697,9 @@ components:
       required: false
       style: form
       explode: true
-      description: Repeated parameter.
+      description: |
+        Repeated parameter. Returns only the sets linked to at least one of these packages. An
+        unknown uid matches nothing.
       schema:
         type: array
         items:
@@ -713,7 +720,7 @@ components:
       name: searchText
       in: query
       required: false
-      description: 'Singular — a single free-text term, not a set.'
+      description: 'Returns only the rows whose `name` contains this text, ignoring case.'
       schema:
         type: string
     SourceLanguageIds:
@@ -753,30 +760,29 @@ components:
         items:
           $ref: '../api_common.yaml#/components/schemas/LocaleId'
   responses:
-    Forbidden:
+    AiStyleRulesForbidden:
       description: Caller does not have access to the requested resource.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: '../api_common.yaml#/components/schemas/Error401Response'
           examples:
             forbidden:
               summary: Caller has none of the required roles
               value:
                 response:
                   code: AUTHORIZATION_ERROR
-                  requestId: 6f1c2a9e-3b7d-4e58-a2c4-9d0b1f8e7a35
                   errors:
                     - key: forbidden
                       message: Forbidden
                       details: {}
-    GeneralError:
+    AiStyleRulesGeneralError:
       description: |
         Unexpected server error; `code: GENERAL_ERROR`, key `api.request.error.general`.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ServiceErrorResponse'
+            $ref: '../api_common.yaml#/components/schemas/Error500Response'
           examples:
             unexpected_error:
               summary: Unexpected server error
@@ -788,14 +794,14 @@ components:
                       message: Internal service error
                       details:
                         errorId: 5f0c9d2a-7b41-4e8a-9a63-1c2d7e4b8f90
-    ServiceNotFound:
+    AiStyleRulesNotFound:
       description: |
         Resource not found. Carries `code: VALIDATION_ERROR` with the single key
         `api.request.error.notFound`, not a dedicated not-found code.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ServiceErrorResponse'
+            $ref: '../api_common.yaml#/components/schemas/Error400Response'
           examples:
             style_rule_set_not_found:
               summary: No such style rule set (most operations)
@@ -822,41 +828,14 @@ components:
                   code: VALIDATION_ERROR
                   errors:
                     - key: api.request.error.notFound
-                      message: 'Linguistic package not found: 052520a01f9a'
+                      message: 'Linguistic package not found: [052520a01f9a]'
                       details: null
-    Unauthorized:
-      description: Missing or invalid authentication token.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          examples:
-            invalid_token:
-              summary: Token failed verification
-              value:
-                response:
-                  code: AUTHENTICATION_ERROR
-                  requestId: 6f1c2a9e-3b7d-4e58-a2c4-9d0b1f8e7a35
-                  errors:
-                    - key: invalid_token
-                      message: Invalid token
-                      details: {}
-            missing_token:
-              summary: No token in the request
-              value:
-                response:
-                  code: AUTHENTICATION_ERROR
-                  requestId: 6f1c2a9e-3b7d-4e58-a2c4-9d0b1f8e7a35
-                  errors:
-                    - key: invalid_token
-                      message: Token is missing
-                      details: {}
-    ValidationError:
+    AiStyleRulesValidationError:
       description: Validation error
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ServiceErrorResponse'
+            $ref: '../api_common.yaml#/components/schemas/Error400Response'
           examples:
             invalid_locale_pair_id:
               summary: Malformed localePairId (operations with a localePairId)
@@ -931,32 +910,6 @@ components:
                   type: array
                   items:
                     $ref: '#/components/schemas/AccountDefaultRule'
-    ApiError:
-      type: object
-      required:
-        - key
-        - message
-      properties:
-        key:
-          type: string
-          description: Machine-readable error key.
-          example: api.resource.not.found
-        message:
-          type: string
-          description: Human-readable error message.
-          example: Resource not found
-        details:
-          type: object
-          description: |
-            Optional additional context about the error. A validation error names the offending request field, a
-            general error carries an error ID. Authentication and authorization errors carry an empty object.
-          properties:
-            field:
-              type: string
-              description: Path of the request field that failed validation.
-            errorId:
-              type: string
-              description: 'Identifier of a general error, so that a report of the error can be matched to Smartling''s records.'
     DefaultStyleRuleSet:
       type: object
       description: 'A locale pair''s default style rule set: the account-level set that serves the pair when no linguistic package applies. A pair has at most one; without one, those resolutions merge only the account default rules and the Smartling defaults.'
@@ -986,38 +939,6 @@ components:
               $ref: '#/components/schemas/ResponseCode'
             data:
               $ref: '#/components/schemas/DefaultStyleRuleSet'
-    ErrorResponse:
-      type: object
-      description: Standard Smartling API error envelope.
-      required:
-        - response
-      properties:
-        response:
-          type: object
-          required:
-            - code
-            - errors
-          properties:
-            code:
-              type: string
-              description: Error classification code.
-              enum:
-                - VALIDATION_ERROR
-                - AUTHENTICATION_ERROR
-                - AUTHORIZATION_ERROR
-                - NOT_FOUND_ERROR
-                - MAX_OPERATIONS_LIMIT_EXCEEDED
-                - MAINTENANCE_MODE_ERROR
-                - GENERAL_ERROR
-            requestId:
-              type: string
-              nullable: true
-              description: |
-                Identifier of the request, present on 401 and 403 errors; it can be null.
-            errors:
-              type: array
-              items:
-                $ref: '#/components/schemas/ApiError'
     LinguisticPackage:
       type: object
       description: 'A linguistic package linked to a style rule set. `name` is the package''s name, or `null` when it is not available.'
@@ -1097,45 +1018,6 @@ components:
         because a pair id cannot express them.
       pattern: '^[a-z]{2,3}:[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
       example: 'en:uk-UA'
-    Message:
-      type: object
-      description: 'One error or warning: a machine-readable `key` such as `api.request.error.value.invalid`, a human-readable `message`, and `details` locating the problem. Error responses list them in `errors`.'
-      required:
-        - key
-        - message
-      properties:
-        key:
-          type: string
-          example: api.request.error.locale.conflict
-        message:
-          type: string
-        details:
-          type: object
-          nullable: true
-          description: |
-            Always present. On a validation error it locates the problem (`field`, `fieldValue`;
-            keys that do not apply are `null`). On a `500` error it carries `errorId`.
-            `null` when the message is not about a particular field, as on a `404`.
-          properties:
-            field:
-              type: string
-              nullable: true
-              description: Path of the request field that failed validation.
-            fieldValue:
-              type: string
-              nullable: true
-              description: The rejected value.
-            fileName:
-              type: string
-              nullable: true
-              description: 'Name of a file, when the message is about one; `null` for the operations documented here.'
-            row:
-              type: integer
-              nullable: true
-              description: '1-based row number in a file, when the message is row-scoped; `null` for the operations documented here.'
-            errorId:
-              type: string
-              description: 'Identifier of a general error, so that a report of the error can be matched to Smartling''s records.'
     ResolvedRule:
       description: 'One category of a merged view: the value that won when the layers were merged, and where it came from. `sourceStyleRuleSetUid` and `customized` tell a Smartling default (`null`, `false`) from an account default rule (`null`, `true`) and from a style rule set''s own value (that set''s uid, `true`).'
       allOf:
@@ -1184,14 +1066,9 @@ components:
                     $ref: '#/components/schemas/ResolvedRule'
     ResponseCode:
       type: string
-      description: |
-        The codes of this API's responses: `SUCCESS`, `VALIDATION_ERROR` and `GENERAL_ERROR`;
-        `AUTHORIZATION_ERROR` is a 403. Note `VALIDATION_ERROR` also carries 404s.
+      description: 'The code of a success envelope; errors use the shared error envelopes.'
       enum:
         - SUCCESS
-        - VALIDATION_ERROR
-        - AUTHORIZATION_ERROR
-        - GENERAL_ERROR
     Rule:
       type: object
       description: 'One rule: a category, identified by `categoryCode` with its display name and a description of what the category covers, and the rule text in `value`. `categoryName` is the label the CSV files use in their `Category` column. `value` is `null` for a category that holds no rule.'
@@ -1214,27 +1091,9 @@ components:
           type: string
           nullable: true
           example: Formal
-    ServiceErrorResponse:
-      type: object
-      description: 'The error envelope of this API. Its own errors carry `code: VALIDATION_ERROR` for a rejected request, including a `404`, or `GENERAL_ERROR` for a timeout or a server error, with one or more messages in `errors`; a validation failure can report several problems at once.'
-      required:
-        - response
-      properties:
-        response:
-          type: object
-          required:
-            - code
-            - errors
-          properties:
-            code:
-              $ref: '#/components/schemas/ResponseCode'
-            errors:
-              type: array
-              items:
-                $ref: '#/components/schemas/Message'
     StyleRuleSet:
       type: object
-      description: 'A style rule set: one account''s rules for one locale pair. With `linguisticPackages` empty it is account-level and serves the pair only while `defaultForLocalePair` is `true`; with packages linked it is package-scoped and serves only those packages. A row with `smartlingDefault: true` is synthetic: it stands for the Smartling default of an account locale pair (the pair has Smartling defaults, or the account has account default rules), and has `null` uid and audit fields. The list, and a linguistic package''s style rule sets for a locale with no set linked to the package, show one for a pair with no default set, since that is what resolution reaches.'
+      description: 'A style rule set: one account''s rules for one locale pair. With `linguisticPackages` empty it is account-level and serves the pair only while `defaultForLocalePair` is `true`; with packages linked it is package-scoped and serves only those packages. A row with `smartlingDefault: true` is synthetic: it stands for the Smartling default of an account locale pair (the pair has Smartling defaults of its own, or the account has account default rules), and has `null` uid and audit fields. The list, and a linguistic package''s style rule sets for a locale with no set linked to the package, show one for a pair with no default set, since that is what resolution reaches.'
       required:
         - styleRuleSetUid
         - name
@@ -1250,7 +1109,7 @@ components:
           nullable: true
           description: |
             `null` for a synthetic row (`smartlingDefault: true`): a locale pair's Smartling default, because the
-            pair has Smartling defaults or because the account has account default rules.
+            pair has Smartling defaults of its own or because the account has account default rules.
             Those rows have no account-scoped entity behind them, so they are not addressable under
             `/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}`; use `GET /accounts/{accountUid}/resolved-rules` for the
             merged view of the pair.
@@ -1280,6 +1139,9 @@ components:
             $ref: '#/components/schemas/LinguisticPackage'
         smartlingDefault:
           type: boolean
+          description: |
+            `true` for a synthetic row: the pair has no default set, so only the Smartling defaults
+            and the account default rules apply.
         defaultForLocalePair:
           type: boolean
         createdByUserUid:
