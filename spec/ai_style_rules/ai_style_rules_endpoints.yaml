@@ -536,60 +536,6 @@ x-paths:
           $ref: '#/components/responses/ServiceNotFound'
         '500':
           $ref: '#/components/responses/GeneralError'
-  ai_style_rules_linguistic_package_style_rule_set_availability_list:
-    get:
-      tags:
-        - ai-style-rules
-      operationId: ai_style_rules_linguistic_package_style_rule_set_availability_list
-      summary: 'Show which target locales of a package have style rule sets available, by count'
-      description: |
-        For each target locale of the linguistic package, the availability of style rule sets as a count
-        of the sets its pair offers: the account's live sets for the pair (including sets linked to other
-        packages), plus `1` for the pair's Smartling default row when the pair has no default set and gets
-        one. Every target locale of the package can get that row, whether or not it is one of the
-        account's locale pairs. Stored locale ids match the package's locale ids case-insensitively.
-        A locale with `0` has no style rule set available to choose.
-
-        One item per target locale of the package, including those with `0`, sorted by
-        `targetLocaleId`. The package's locales come from the Linguistic Packages API, as for the
-        package's style rule sets, so the request carries no locale list.
-
-        Not paged, since a package's target locales are few, but returned in the standard list shape.
-
-        Available to Account Owners, Project Managers and Smartling Admins.
-      parameters:
-        - $ref: '../api_common.yaml#/components/parameters/accountUid'
-        - $ref: '#/components/parameters/LinguisticPackageUidPath'
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LinguisticPackageStyleRuleSetAvailabilityListResponse'
-              examples:
-                typical:
-                  summary: Two target locales; ja-JP has no style rule set
-                  value:
-                    response:
-                      code: SUCCESS
-                      data:
-                        totalCount: 2
-                        items:
-                          - targetLocaleId: de-DE
-                            localePairId: 'en:de-DE'
-                            styleRuleSetCount: 4
-                          - targetLocaleId: ja-JP
-                            localePairId: 'en:ja-JP'
-                            styleRuleSetCount: 0
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/ServiceNotFound'
-        '500':
-          $ref: '#/components/responses/GeneralError'
   ai_style_rules_account_default_rules_list:
     get:
       tags:
@@ -1112,51 +1058,6 @@ components:
                   type: array
                   items:
                     $ref: '#/components/schemas/LinguisticPackage'
-    LinguisticPackageStyleRuleSetAvailability:
-      type: object
-      description: 'The style rule set availability of one target locale of a linguistic package: how many sets it can use; `0` means none is available.'
-      required:
-        - targetLocaleId
-        - localePairId
-        - styleRuleSetCount
-      properties:
-        targetLocaleId:
-          type: string
-          description: 'Target locale id of the package, e.g. `fr-FR` or `zh-Hant-TW`.'
-        localePairId:
-          $ref: '#/components/schemas/LocalePairId'
-        styleRuleSetCount:
-          type: integer
-          minimum: 0
-          description: |
-            The account's live sets for the pair, plus `1` for the pair's Smartling default row when it
-            has no default set and gets one.
-    LinguisticPackageStyleRuleSetAvailabilityListResponse:
-      type: object
-      description: 'The success envelope of a linguistic package''s style rule set counts; `data.items` holds one `LinguisticPackageStyleRuleSetAvailability` per target locale of the package, sorted by `targetLocaleId`, and `data.totalCount` their number.'
-      required:
-        - response
-      properties:
-        response:
-          type: object
-          required:
-            - code
-            - data
-          properties:
-            code:
-              $ref: '#/components/schemas/ResponseCode'
-            data:
-              type: object
-              required:
-                - totalCount
-                - items
-              properties:
-                totalCount:
-                  type: integer
-                items:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/LinguisticPackageStyleRuleSetAvailability'
     LinguisticPackageStyleRuleSetListResponse:
       type: object
       description: 'The success envelope of a linguistic package''s style rule sets; `data.items` holds one `StyleRuleSet` per target locale of the package that has one, sorted by `targetLocaleId`, and `data.totalCount` their number.'
