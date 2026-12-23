@@ -36,6 +36,7 @@ if (branch && branch !== 'gh-pages') {
   cp('-R', 'spec/content_assignments', specFolder);
   cp('-R', 'spec/people', specFolder);
   cp('-R', 'spec/string_instructions', specFolder);
+  cp('-R', 'spec/ai_style_rules', specFolder);
   cp('-R', 'spec/lqa', specFolder);
   cp('-R', 'spec/api_common.yaml', specFolder);
 

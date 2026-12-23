@@ -333,6 +333,39 @@ tags:
     description: |-
       Add translator-facing instructions to source strings within a Smartling project.
 
+  - name: ai-style-rules
+    x-displayName: Style Rules for AI
+    description: |-
+      Read the style rules that Smartling's AI translation and editing follow for
+      your account, and export them as CSV or ZIP files.
+      Previously called automated style guides; the LQA API refers to these rules
+      as the linguistic package's automated style guide rules.
+
+      A **style rule set** holds an account's rules for one locale pair: one rule
+      text per category, such as Tone, Audience or Currency. A set is either
+      account-level or linked to one or more linguistic packages. An
+      account-level set that is its locale pair's default set serves the
+      pair's translations that do not use a linguistic package with its own
+      set; a linked set serves only its packages.
+
+      **How rules are resolved.** For a locale pair, the rules that apply are
+      merged in layers, each layer overriding the categories it defines:
+
+      1. Smartling defaults.
+      2. The account default rules, which apply to every locale pair of the
+         account.
+      3. The locale pair's default style rule set or, when the translation uses
+         a linguistic package that has its own style rule set for the pair, that
+         package's set instead.
+
+      `GET /accounts/{accountUid}/resolved-rules` returns the merged result, the
+      same rules an AI translation request sees.
+
+      **Locale pairs.** A locale pair is identified by `localePairId`, the
+      source language and the target locale joined by a colon, for example
+      `en:uk-UA`. The colon may be sent percent-encoded as `%3A`
+      (`en%3Auk-UA`), in a path segment or a query parameter.
+
   - name: content-assignments-v3
     x-displayName: Content Assignments
     description: |-
@@ -4604,6 +4637,40 @@ paths:
 
   '/strings-api/v2/projects/{projectUid}/string-instructions':
     $ref: './spec/string_instructions/string_instructions_endpoints.yaml#/x-paths/get_instructions'
+
+#
+# Style Rules for AI API
+#
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_sets_list'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets/resolved-rules/zip':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_set_resolved_rules_download_zip'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_sets_get'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/linguistic-packages':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_set_linguistic_packages_list'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_set_resolved_rules_list'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_style_rule_set_resolved_rules_download_csv'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/locale-pairs/{localePairId}/default-style-rule-set':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_default_style_rule_set_get'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/linguistic-packages/{linguisticPackageUid}/style-rule-sets':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_linguistic_package_style_rule_sets_list'
+
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/default-rules':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_account_default_rules_list'
+
+  '/ai-style-rules-api/v1/accounts/{accountUid}/resolved-rules':
+    $ref: './spec/ai_style_rules/ai_style_rules_endpoints.yaml#/x-paths/ai_style_rules_resolved_rules_list'
 
 #
 # Estimates API endpoints
