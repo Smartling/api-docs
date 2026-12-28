@@ -8,7 +8,7 @@ x-paths:
       description: |
         Returns the account's own style rule sets, plus a synthetic row for every locale pair on the
         account that has no default set (`defaultForLocalePair: true`) and either has Smartling defaults
-        of its own or, when the account has any account default rule, is any pair of the account.
+        of its own or, when the account has any account baseline rule, is any pair of the account.
         Those rows carry `smartlingDefault: true` and `styleRuleSetUid: null`; filters and paging
         apply to the merged result.
 
@@ -270,12 +270,12 @@ x-paths:
         `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` exports.
         `sourceStyleRuleSetUid` on each item is `{styleRuleSetUid}` for the values this set defines
         itself, and `null` for the values it inherits, since no style rule set is merged beneath
-        another one. `customized` is `true` when the value comes from the account default rules or a
+        another one. `customized` is `true` when the value comes from the account baseline rules or a
         style rule set, and `false` when it is a Smartling default, so it is `true` for inherited
-        account defaults too.
+        account baseline rules too.
 
         For every set, package-scoped or account-level, the merge is the Smartling defaults, then
-        the account default rules, then this set. The pair's default set is never merged beneath
+        the account baseline rules, then this set. The pair's default set is never merged beneath
         another set: a package-scoped set does not inherit from it, and an account-level set
         is either that set itself or not part of the pair's resolution.
 
@@ -454,7 +454,7 @@ x-paths:
         The two cannot overlap, since a pair's default set never has packages.
 
         A target locale with no row has no style rule set: the pair has no default set and no
-        Smartling defaults of its own, and the account has no account default rules. A resolution
+        Smartling defaults of its own, and the account has no account baseline rules. A resolution
         for it still merges any Smartling defaults that apply to every pair.
 
         The fallback follows resolution, as the list's synthetic rows do: a set that is not the
@@ -545,11 +545,11 @@ x-paths:
       tags:
         - ai-style-rules
       operationId: ai_style_rules_account_default_rules_list
-      summary: List account default rules
+      summary: List account baseline rules
       description: |
-        Returns the account default rules: the rules that apply to every locale pair of the
+        Returns the account baseline rules: the rules that apply to every locale pair of the
         account, on top of the Smartling defaults and beneath any style rule set. One item per
-        account default rule, in a fixed category order.
+        account baseline rule, in a fixed category order.
 
         Available to Account Owners, Project Managers and Smartling Admins.
       parameters:
@@ -608,7 +608,7 @@ x-paths:
 
         Passing `linguisticPackageUid` changes which layers merge, not just which set wins: when that
         package has a style rule set for the pair, the pair's default set is skipped and the
-        package's set sits directly on the account default rules. When it has none, the result is identical
+        package's set sits directly on the account baseline rules. When it has none, the result is identical
         to omitting the parameter.
 
         Available to Account Owners, Project Managers and Smartling Admins.
@@ -852,7 +852,7 @@ components:
                         row: null
   schemas:
     AccountDefaultRule:
-      description: 'An account default rule, which applies to every locale pair of the account, with its audit fields. `origin` is `SYSTEM` when Smartling last wrote the value, as when it generates the `DOMAIN` rule, and `USER` otherwise. The created fields belong to the category''s first stored value, the modified ones to its current value.'
+      description: 'An account baseline rule, which applies to every locale pair of the account, with its audit fields. `origin` is `SYSTEM` when Smartling last wrote the value, as when it generates the `DOMAIN` rule, and `USER` otherwise. The created fields belong to the category''s first stored value, the modified ones to its current value.'
       allOf:
         - $ref: '#/components/schemas/Rule'
         - type: object
@@ -886,7 +886,7 @@ components:
               description: 'ISO 8601 UTC timestamp, or `null` when not recorded.'
     AccountDefaultRuleListResponse:
       type: object
-      description: 'The success envelope of the account default list. `data.items` holds every account default rule in a fixed category order; `data.totalCount` is their number.'
+      description: 'The success envelope of the account baseline rule list. `data.items` holds every account baseline rule in a fixed category order; `data.totalCount` is their number.'
       required:
         - response
       properties:
@@ -912,7 +912,7 @@ components:
                     $ref: '#/components/schemas/AccountDefaultRule'
     DefaultStyleRuleSet:
       type: object
-      description: 'A locale pair''s default style rule set: the account-level set that serves the pair when no linguistic package applies. A pair has at most one; without one, those resolutions merge only the account default rules and the Smartling defaults.'
+      description: 'A locale pair''s default style rule set: the account-level set that serves the pair when no linguistic package applies. A pair has at most one; without one, those resolutions merge only the account baseline rules and the Smartling defaults.'
       required:
         - localePairId
         - styleRuleSetUid
@@ -1019,7 +1019,7 @@ components:
       pattern: '^[a-z]{2,3}:[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
       example: 'en:uk-UA'
     ResolvedRule:
-      description: 'One category of a merged view: the value that won when the layers were merged, and where it came from. `sourceStyleRuleSetUid` and `customized` tell a Smartling default (`null`, `false`) from an account default rule (`null`, `true`) and from a style rule set''s own value (that set''s uid, `true`).'
+      description: 'One category of a merged view: the value that won when the layers were merged, and where it came from. `sourceStyleRuleSetUid` and `customized` tell a Smartling default (`null`, `false`) from an account baseline rule (`null`, `true`) and from a style rule set''s own value (that set''s uid, `true`).'
       allOf:
         - $ref: '#/components/schemas/Rule'
         - type: object
@@ -1032,11 +1032,11 @@ components:
               nullable: true
               description: |
                 The style rule set that supplied the winning value, or `null` when it came
-                from a Smartling default or an account default rule.
+                from a Smartling default or an account baseline rule.
             customized:
               type: boolean
               description: |
-                `true` when the value comes from the account default rules or a style rule set;
+                `true` when the value comes from the account baseline rules or a style rule set;
                 `false` when it is a Smartling default. It does not say which style rule set: compare `sourceStyleRuleSetUid` for that.
     ResolvedRuleListResponse:
       type: object
@@ -1093,7 +1093,7 @@ components:
           example: Formal
     StyleRuleSet:
       type: object
-      description: 'A style rule set: one account''s rules for one locale pair. With `linguisticPackages` empty it is account-level and serves the pair only while `defaultForLocalePair` is `true`; with packages linked it is package-scoped and serves only those packages. A row with `smartlingDefault: true` is synthetic: it stands for the Smartling default of an account locale pair (the pair has Smartling defaults of its own, or the account has account default rules), and has `null` uid and audit fields. The list, and a linguistic package''s style rule sets for a locale with no set linked to the package, show one for a pair with no default set, since that is what resolution reaches.'
+      description: 'A style rule set: one account''s rules for one locale pair. With `linguisticPackages` empty it is account-level and serves the pair only while `defaultForLocalePair` is `true`; with packages linked it is package-scoped and serves only those packages. A row with `smartlingDefault: true` is synthetic: it stands for the Smartling default of an account locale pair (the pair has Smartling defaults of its own, or the account has account baseline rules), and has `null` uid and audit fields. The list, and a linguistic package''s style rule sets for a locale with no set linked to the package, show one for a pair with no default set, since that is what resolution reaches.'
       required:
         - styleRuleSetUid
         - name
@@ -1109,7 +1109,7 @@ components:
           nullable: true
           description: |
             `null` for a synthetic row (`smartlingDefault: true`): a locale pair's Smartling default, because the
-            pair has Smartling defaults of its own or because the account has account default rules.
+            pair has Smartling defaults of its own or because the account has account baseline rules.
             Those rows have no account-scoped entity behind them, so they are not addressable under
             `/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}`; use `GET /accounts/{accountUid}/resolved-rules` for the
             merged view of the pair.
@@ -1141,7 +1141,7 @@ components:
           type: boolean
           description: |
             `true` for a synthetic row: the pair has no default set, so only the Smartling defaults
-            and the account default rules apply.
+            and the account baseline rules apply.
         defaultForLocalePair:
           type: boolean
         createdByUserUid:
