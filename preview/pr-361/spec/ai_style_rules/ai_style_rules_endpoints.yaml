@@ -1,0 +1,1208 @@
+x-paths:
+  ai_style_rules_style_rule_sets_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_sets_list
+      summary: List style rule sets
+      description: |
+        Returns the account's own style rule sets, plus a synthetic row for every locale pair on the
+        account that has no default set (`defaultForLocalePair: true`) and either has Smartling defaults
+        of its own or, when the account has any account default rule, is any pair of the account.
+        Those rows carry `smartlingDefault: true` and `styleRuleSetUid: null`; filters and paging
+        apply to the merged result.
+
+        Whether a pair gets a synthetic row is decided against **all** of the account's sets, before
+        any filter is applied. A filter that hides a pair's default set (a `searchText` that does
+        not match its name, say) does not make the pair's synthetic row appear in its place.
+
+        Only the pair's default set suppresses the synthetic row, as in resolution. A set with
+        `defaultForLocalePair: false`, linked to packages or not, does not: resolution skips it, so
+        the set that the pair falls back to is still the Smartling default.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '../api_common.yaml#/components/parameters/offset'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SearchText'
+        - $ref: '#/components/parameters/SourceLanguageIds'
+        - $ref: '#/components/parameters/TargetLocaleIds'
+        - $ref: '#/components/parameters/LinguisticPackageUids'
+        - name: defaultForLocalePair
+          in: query
+          required: false
+          description: |
+            `true` returns only the sets that are their locale pair's default. `false` returns only
+            the other rows.
+          schema:
+            type: boolean
+        - name: smartlingDefault
+          in: query
+          required: false
+          description: |
+            `true` returns only the synthetic Smartling default rows. `false` excludes them, leaving
+            only the account's own sets.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StyleRuleSetListResponse'
+              examples:
+                typical:
+                  summary: First page of three rows with limit=2
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 3
+                        items:
+                          - styleRuleSetUid: null
+                            name: Style Rules for AI_en_de-DE
+                            localePairId: 'en:de-DE'
+                            sourceLanguageId: en
+                            targetLocaleId: de-DE
+                            linguisticPackages: []
+                            smartlingDefault: true
+                            defaultForLocalePair: false
+                            createdByUserUid: null
+                            createdDate: null
+                            modifiedByUserUid: null
+                            modifiedDate: null
+                          - styleRuleSetUid: 2f3da731a7b6
+                            name: Marketing site (French)
+                            localePairId: 'en:fr-FR'
+                            sourceLanguageId: en
+                            targetLocaleId: fr-FR
+                            linguisticPackages: []
+                            smartlingDefault: false
+                            defaultForLocalePair: true
+                            createdByUserUid: 5d8072424573
+                            createdDate: '2026-01-12T16:20:03Z'
+                            modifiedByUserUid: 17bec3cca4a7
+                            modifiedDate: '2026-03-02T11:07:45Z'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_style_rule_set_resolved_rules_download_zip:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_set_resolved_rules_download_zip
+      summary: Export style rule sets' resolved rules as ZIP
+      description: |
+        One CSV per selected set, zipped, each exactly what
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` returns for that set. Between
+        1 and 100 sets per request.
+
+        Entries are named `{name}.csv` after the set, with the name sanitized the way a single-set
+        download already sanitizes it: control characters, `"`, `\` and `/` removed, then leading and trailing spaces trimmed. Sanitizing can
+        make two distinct names equal — set names are unique per account but unrestricted in
+        content, so `Team/A` and `Team\A` both reduce to `TeamA` — and it can empty a name
+        entirely. Whenever the sanitized names of two entries in one zip would collide — compared
+        case-insensitively, as most desktop file systems compare them on extract — every affected
+        entry is named `{name} ({styleRuleSetUid}).csv` instead. An entry whose name sanitizes to
+        nothing is named `({styleRuleSetUid}).csv`. No entry is ever dropped or overwritten, so the
+        zip always holds exactly as many files as sets were requested.
+
+        A zip rather than one concatenated CSV: a CSV row identifies only its locale pair, and an
+        account may hold several sets for the same pair, so concatenated rows would be
+        indistinguishable. For a single set use
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv`.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - name: styleRuleSetUids
+          in: query
+          required: true
+          style: form
+          explode: true
+          description: Repeated parameter. 1..100 values.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            uniqueItems: true
+            items:
+              type: string
+      responses:
+        '200':
+          description: Zip holding one CSV per set
+          headers:
+            Content-Disposition:
+              description: attachment; filename="Style Rules for AI.zip"
+              schema:
+                type: string
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_style_rule_sets_get:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_sets_get
+      summary: Get a style rule set
+      description: |
+        Returns the account's own sets only. A `smartlingDefault` row from the list has no
+        `styleRuleSetUid`; to read the rules it stands for, call
+        `GET /accounts/{accountUid}/resolved-rules` with the `localePairId` the row carries.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/StyleRuleSetUid'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StyleRuleSetResponse'
+              examples:
+                typical:
+                  summary: A package-scoped set
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        styleRuleSetUid: 6d2609c7539f
+                        name: Help center (French)
+                        localePairId: 'en:fr-FR'
+                        sourceLanguageId: en
+                        targetLocaleId: fr-FR
+                        linguisticPackages:
+                          - linguisticPackageUid: 052520a01f9a
+                            name: Help Center FR
+                          - linguisticPackageUid: 99776ca071f7
+                            name: Community Forum FR
+                        smartlingDefault: false
+                        defaultForLocalePair: false
+                        createdByUserUid: 5d8072424573
+                        createdDate: '2026-02-10T14:05:31Z'
+                        modifiedByUserUid: 17bec3cca4a7
+                        modifiedDate: '2026-03-18T09:42:17Z'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_style_rule_set_linguistic_packages_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_set_linguistic_packages_list
+      summary: List a style rule set's linguistic packages
+      description: |
+        The packages whose resolutions for this set's locale pair go through this set. Empty for an
+        account-level set. Not paged — a set's links are few — but returned in the standard list
+        shape.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/StyleRuleSetUid'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinguisticPackageListResponse'
+              examples:
+                typical:
+                  summary: Two linked packages
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 2
+                        items:
+                          - linguisticPackageUid: 052520a01f9a
+                            name: Help Center FR
+                          - linguisticPackageUid: 99776ca071f7
+                            name: Community Forum FR
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_style_rule_set_resolved_rules_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_set_resolved_rules_list
+      summary: Get the resolved rules of a style rule set
+      description: |
+        Returns this set's rules over everything it inherits. It is built from **the set**, not from
+        the locale pair and linguistic package it resolves through, and it is exactly what
+        `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules/csv` exports.
+        `sourceStyleRuleSetUid` on each item is `{styleRuleSetUid}` for the values this set defines
+        itself, and `null` for the values it inherits, since no style rule set is merged beneath
+        another one. `customized` is `true` when the value comes from the account default rules or a
+        style rule set, and `false` when it is a Smartling default, so it is `true` for inherited
+        account defaults too.
+
+        For every set, package-scoped or account-level, the merge is the Smartling defaults, then
+        the account default rules, then this set. The pair's default set is never merged beneath
+        another set: a package-scoped set does not inherit from it, and an account-level set
+        is either that set itself or not part of the pair's resolution.
+
+        For a set that a resolution reaches — a package-scoped set its packages resolve to, or an
+        account-level set that is its pair's default — this is also what the pair resolves to
+        (`GET /accounts/{accountUid}/resolved-rules`). For one that no resolution reaches — an account-level set with
+        `defaultForLocalePair: false` — it is still this set's rules, though translation does not currently use
+        them. For an account-level set, `defaultForLocalePair` on `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}` says
+        which case applies.
+
+        To get only the values this set defines itself, take the items whose
+        `sourceStyleRuleSetUid` equals `{styleRuleSetUid}`.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/StyleRuleSetUid'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvedRuleListResponse'
+              examples:
+                typical:
+                  summary: First two of the set's 11 resolved rules
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 11
+                        items:
+                          - categoryCode: AUDIENCE
+                            categoryName: Audience
+                            categoryDescription: 'Defines the intended target audience for the translations in 1-2 sentences (demographics, technical expertise, cultural context).'
+                            value: Small-business owners in France who sell online; most have no technical background.
+                            sourceStyleRuleSetUid: 2f3da731a7b6
+                            customized: true
+                          - categoryCode: CURRENCY
+                            categoryName: Currency
+                            categoryDescription: Defines references to currency.
+                            value: 'Place the euro sign after the amount with a space, and use a comma as the decimal separator: 12,50 €.'
+                            sourceStyleRuleSetUid: null
+                            customized: false
+                  description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording.'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_style_rule_set_resolved_rules_download_csv:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_style_rule_set_resolved_rules_download_csv
+      summary: Export a style rule set's resolved rules as CSV
+      description: |
+        This set's rules as a CSV file: everything the set inherits, with the set's own values on
+        top. The download is named after the set.
+
+        It is built from **the set**, not from the locale pair it resolves through, and holds
+        exactly what `GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}/resolved-rules` returns, including
+        for a set that no resolution reaches.
+
+        For several sets at once use `GET /accounts/{accountUid}/style-rule-sets/resolved-rules/zip`.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/StyleRuleSetUid'
+      responses:
+        '200':
+          description: CSV export
+          headers:
+            Content-Disposition:
+              description: attachment; filename="..."
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+              examples:
+                typical:
+                  summary: Header and the first two rows
+                  value: |
+                    Source Language Id,Target Locale Id,Category,Rules
+                    en,fr-FR,Audience,Small-business owners in France who sell online; most have no technical background.
+                    en,fr-FR,Currency,"Place the euro sign after the amount with a space, and use a comma as the decimal separator: 12,50 €."
+                  description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording. Lines end with CRLF; shown here with LF.'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_default_style_rule_set_get:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_default_style_rule_set_get
+      summary: Get a locale pair's default style rule set
+      description: |
+        Which set serves this pair when no linguistic package applies. `styleRuleSetUid: null` when
+        the pair has none, which is a normal state — that layer is then absent from the pair's
+        merge — so a well-formed `localePairId` is never a `404` here, whether or not the account
+        holds any set for the pair.
+
+        The same fact is visible from the set's side as `defaultForLocalePair` on each
+        `StyleRuleSet`. This is the pair's side of it.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/LocalePairIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultStyleRuleSetResponse'
+              examples:
+                typical:
+                  summary: The pair has a default set
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        localePairId: 'en:fr-FR'
+                        styleRuleSetUid: 2f3da731a7b6
+                no_default:
+                  summary: The pair has no default set
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        localePairId: 'en:ja-JP'
+                        styleRuleSetUid: null
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_linguistic_package_style_rule_sets_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_linguistic_package_style_rule_sets_list
+      summary: List the style rule set each target locale of a package uses
+      description: |
+        The style rule set a resolution under this linguistic package uses for each of its target
+        locales, as the same `StyleRuleSet` rows `GET /accounts/{accountUid}/style-rule-sets` returns: one per target
+        locale that has a set, sorted by `targetLocaleId`.
+
+        - A set whose `linguisticPackages` includes this package is the locale's package-specific set.
+        - Any other row is the set that the locale falls back to: the pair's default set
+          (`defaultForLocalePair: true`) or, when the pair has none, the Smartling default, a
+          synthetic row with `smartlingDefault: true` and a `null` `styleRuleSetUid`. It is a live
+          reference, not a copy: when the pair's default changes, so does this row.
+
+        The two cannot overlap, since a pair's default set never has packages.
+
+        A target locale with no row has no style rule set: the pair has no default set and no
+        Smartling defaults of its own, and the account has no account default rules. A resolution
+        for it still merges any Smartling defaults that apply to every pair.
+
+        The fallback follows resolution, as the list's synthetic rows do: a set that is not the
+        pair's default is skipped, so a pair whose only sets are not its default shows the synthetic
+        row here and in `GET /accounts/{accountUid}/style-rule-sets`.
+
+        The locales are the target locales of the package. Its source locale is reduced to
+        its language (`en-US` becomes `en`), the `sourceLanguageId` of the pairs. A set linked to
+        the package for a locale the package no longer targets is not listed; it applies again if
+        the locale is added back.
+
+        This read answers for any package of the account, including one used by an LQA project.
+        Such a package cannot be linked to a style rule set, so its view shows only the sets its
+        locales fall back to.
+
+        Not paged, since a package's target locales are few, but returned in the standard list shape.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - $ref: '#/components/parameters/LinguisticPackageUidPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinguisticPackageStyleRuleSetListResponse'
+              examples:
+                typical:
+                  summary: Four target locales; ja-JP has no style rule set
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 3
+                        items:
+                          - styleRuleSetUid: 3f9a97264b53
+                            name: Brand voice (German)
+                            localePairId: 'en:de-DE'
+                            sourceLanguageId: en
+                            targetLocaleId: de-DE
+                            linguisticPackages: []
+                            smartlingDefault: false
+                            defaultForLocalePair: true
+                            createdByUserUid: 17bec3cca4a7
+                            createdDate: '2026-01-20T10:02:11Z'
+                            modifiedByUserUid: 17bec3cca4a7
+                            modifiedDate: '2026-04-08T15:31:50Z'
+                          - styleRuleSetUid: null
+                            name: Style Rules for AI_en_es-ES
+                            localePairId: 'en:es-ES'
+                            sourceLanguageId: en
+                            targetLocaleId: es-ES
+                            linguisticPackages: []
+                            smartlingDefault: true
+                            defaultForLocalePair: false
+                            createdByUserUid: null
+                            createdDate: null
+                            modifiedByUserUid: null
+                            modifiedDate: null
+                          - styleRuleSetUid: 6d2609c7539f
+                            name: Help center (French)
+                            localePairId: 'en:fr-FR'
+                            sourceLanguageId: en
+                            targetLocaleId: fr-FR
+                            linguisticPackages:
+                              - linguisticPackageUid: 052520a01f9a
+                                name: Help Center
+                              - linguisticPackageUid: 99776ca071f7
+                                name: Community Forum
+                            smartlingDefault: false
+                            defaultForLocalePair: false
+                            createdByUserUid: 5d8072424573
+                            createdDate: '2026-02-03T09:14:27Z'
+                            modifiedByUserUid: 5d8072424573
+                            modifiedDate: '2026-02-03T09:14:27Z'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '404':
+          $ref: '#/components/responses/AiStyleRulesNotFound'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_account_default_rules_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_account_default_rules_list
+      summary: List account default rules
+      description: |
+        Returns the account default rules: the rules that apply to every locale pair of the
+        account, on top of the Smartling defaults and beneath any style rule set. One item per
+        account default rule, in a fixed category order.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDefaultRuleListResponse'
+              examples:
+                typical:
+                  summary: A generated domain rule and a user's tone rule
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 2
+                        items:
+                          - categoryCode: DOMAIN
+                            categoryName: Industry/Domain
+                            categoryDescription: 'A one or two sentence description of your company, which industry it operates in, and what it does.'
+                            value: 'Alpine Trail Outfitters is an outdoor retailer that sells hiking, climbing and camping equipment online and in its own stores.'
+                            origin: SYSTEM
+                            createdByUserUid: 4c367db8f973
+                            createdDate: '2026-01-08T11:15:42Z'
+                            modifiedByUserUid: 4c367db8f973
+                            modifiedDate: '2026-01-08T11:15:42Z'
+                          - categoryCode: TONE
+                            categoryName: Tone
+                            categoryDescription: 'Defines the overall tone of voice that the translations should follow (e.g., casual, friendly, technical).'
+                            value: Friendly and professional; avoid slang and exaggerated claims.
+                            origin: USER
+                            createdByUserUid: 5d8072424573
+                            createdDate: '2026-01-12T16:20:03Z'
+                            modifiedByUserUid: 5d8072424573
+                            modifiedDate: '2026-02-27T15:33:08Z'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+  ai_style_rules_resolved_rules_list:
+    get:
+      tags:
+        - ai-style-rules
+      operationId: ai_style_rules_resolved_rules_list
+      summary: Resolve the effective rules for a locale pair
+      description: |
+        Merged view for one locale pair, optionally narrowed to a linguistic package. This is the
+        view an AI translation or editing request sees.
+
+        Passing `linguisticPackageUid` changes which layers merge, not just which set wins: when that
+        package has a style rule set for the pair, the pair's default set is skipped and the
+        package's set sits directly on the account default rules. When it has none, the result is identical
+        to omitting the parameter.
+
+        Available to Account Owners, Project Managers and Smartling Admins.
+      parameters:
+        - $ref: '../api_common.yaml#/components/parameters/accountUid'
+        - name: localePairId
+          in: query
+          required: true
+          description: Singular — exactly one pair is resolved.
+          schema:
+            $ref: '#/components/schemas/LocalePairId'
+        - name: linguisticPackageUid
+          in: query
+          required: false
+          description: Singular — a pair resolves against at most one linguistic package.
+          schema:
+            type: string
+        - name: includeEmptyRules
+          in: query
+          required: false
+          description: '`true` also returns the categories that have no rule, with `value: null`.'
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvedRuleListResponse'
+              examples:
+                typical:
+                  summary: First two of 11 rules for a pair and a package
+                  value:
+                    response:
+                      code: SUCCESS
+                      data:
+                        totalCount: 11
+                        items:
+                          - categoryCode: CALL_TO_ACTION
+                            categoryName: Call to Action
+                            categoryDescription: Defines the use of imperative instructions or action prompts.
+                            value: 'Use the infinitive on buttons and links, for example Contacter le support.'
+                            sourceStyleRuleSetUid: 6d2609c7539f
+                            customized: true
+                          - categoryCode: CURRENCY
+                            categoryName: Currency
+                            categoryDescription: Defines references to currency.
+                            value: 'Place the euro sign after the amount with a space, and use a comma as the decimal separator: 12,50 €.'
+                            sourceStyleRuleSetUid: null
+                            customized: false
+                  description: 'The rule texts are illustrative: Smartling defaults are Smartling''s own dataset and this is not its production wording.'
+        '400':
+          $ref: '#/components/responses/AiStyleRulesValidationError'
+        '401':
+          $ref: '../api_common.yaml#/components/responses/Error401ResponseDefinition'
+        '403':
+          $ref: '#/components/responses/AiStyleRulesForbidden'
+        '500':
+          $ref: '#/components/responses/AiStyleRulesGeneralError'
+components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items to return per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 100
+    LinguisticPackageUidPath:
+      name: linguisticPackageUid
+      in: path
+      required: true
+      description: |
+        Unique identifier of a linguistic package of the account: the `packageUid` of a project,
+        or a `linguisticPackageUid` that this API returns. An unknown package is a `404`.
+      schema:
+        type: string
+    LinguisticPackageUids:
+      name: linguisticPackageUids
+      in: query
+      required: false
+      style: form
+      explode: true
+      description: |
+        Repeated parameter. Returns only the sets linked to at least one of these packages. An
+        unknown uid matches nothing.
+      schema:
+        type: array
+        items:
+          type: string
+    LocalePairIdPath:
+      name: localePairId
+      in: path
+      required: true
+      description: |
+        The same token the API returns as `localePairId` on every entity that has a locale pair,
+        so a value read out of a list is usable here unchanged.
+
+        A value that does not match the `LocalePairId` pattern is a `400`; every well-formed pair
+        gets an answer. A percent-encoded colon (`en%3Auk-UA`) is accepted and means the same pair.
+      schema:
+        $ref: '#/components/schemas/LocalePairId'
+    SearchText:
+      name: searchText
+      in: query
+      required: false
+      description: 'Returns only the rows whose `name` contains this text, ignoring case.'
+      schema:
+        type: string
+    SourceLanguageIds:
+      name: sourceLanguageIds
+      in: query
+      required: false
+      style: form
+      explode: true
+      description: |
+        Repeated parameter, e.g. `?sourceLanguageIds=en&sourceLanguageIds=de`. Each value is a
+        language id or a locale id: a locale id is reduced to its language through the locale
+        dictionary (`en-US` becomes `en`), so a client holding a source locale, such as a linguistic
+        package's, can pass it as is. A value that is a known language id is taken as one. An id the
+        locale dictionary does not know is rejected, rather than silently narrowing the result to
+        nothing.
+      schema:
+        type: array
+        items:
+          type: string
+    StyleRuleSetUid:
+      name: styleRuleSetUid
+      in: path
+      required: true
+      schema:
+        type: string
+    TargetLocaleIds:
+      name: targetLocaleIds
+      in: query
+      required: false
+      style: form
+      explode: true
+      description: |
+        Repeated parameter. An id the locale dictionary does not know is rejected, rather than
+        silently narrowing the result to nothing.
+      schema:
+        type: array
+        items:
+          $ref: '../api_common.yaml#/components/schemas/LocaleId'
+  responses:
+    AiStyleRulesForbidden:
+      description: Caller does not have access to the requested resource.
+      content:
+        application/json:
+          schema:
+            $ref: '../api_common.yaml#/components/schemas/Error401Response'
+          examples:
+            forbidden:
+              summary: Caller has none of the required roles
+              value:
+                response:
+                  code: AUTHORIZATION_ERROR
+                  errors:
+                    - key: forbidden
+                      message: Forbidden
+                      details: {}
+    AiStyleRulesGeneralError:
+      description: |
+        Unexpected server error; `code: GENERAL_ERROR`, key `api.request.error.general`.
+      content:
+        application/json:
+          schema:
+            $ref: '../api_common.yaml#/components/schemas/Error500Response'
+          examples:
+            unexpected_error:
+              summary: Unexpected server error
+              value:
+                response:
+                  code: GENERAL_ERROR
+                  errors:
+                    - key: api.request.error.general
+                      message: Internal service error
+                      details:
+                        errorId: 5f0c9d2a-7b41-4e8a-9a63-1c2d7e4b8f90
+    AiStyleRulesNotFound:
+      description: |
+        Resource not found. Carries `code: VALIDATION_ERROR` with the single key
+        `api.request.error.notFound`, not a dedicated not-found code.
+      content:
+        application/json:
+          schema:
+            $ref: '../api_common.yaml#/components/schemas/Error400Response'
+          examples:
+            style_rule_set_not_found:
+              summary: No such style rule set (most operations)
+              value:
+                response:
+                  code: VALIDATION_ERROR
+                  errors:
+                    - key: api.request.error.notFound
+                      message: 'Automated style guides not found: [2f3da731a7b6]'
+                      details: null
+            style_rule_set_not_found_get:
+              summary: No such style rule set (GET /accounts/{accountUid}/style-rule-sets/{styleRuleSetUid})
+              value:
+                response:
+                  code: VALIDATION_ERROR
+                  errors:
+                    - key: api.request.error.notFound
+                      message: 'Style rule set not found: 2f3da731a7b6'
+                      details: null
+            linguistic_package_not_found:
+              summary: 'No such linguistic package in the account (/accounts/{accountUid}/linguistic-packages/{linguisticPackageUid}/...)'
+              value:
+                response:
+                  code: VALIDATION_ERROR
+                  errors:
+                    - key: api.request.error.notFound
+                      message: 'Linguistic package not found: [052520a01f9a]'
+                      details: null
+    AiStyleRulesValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '../api_common.yaml#/components/schemas/Error400Response'
+          examples:
+            invalid_locale_pair_id:
+              summary: Malformed localePairId (operations with a localePairId)
+              value:
+                response:
+                  code: VALIDATION_ERROR
+                  errors:
+                    - key: api.request.error.value.invalid
+                      message: 'Invalid localePairId value ''en-fr-FR'': expected {sourceLanguageId}:{targetLocaleId}, e.g. en:uk-UA'
+                      details:
+                        field: localePairId
+                        fieldValue: en-fr-FR
+                        fileName: null
+                        row: null
+  schemas:
+    AccountDefaultRule:
+      description: 'An account default rule, which applies to every locale pair of the account, with its audit fields. `origin` is `SYSTEM` when Smartling last wrote the value, as when it generates the `DOMAIN` rule, and `USER` otherwise. The created fields belong to the category''s first stored value, the modified ones to its current value.'
+      allOf:
+        - $ref: '#/components/schemas/Rule'
+        - type: object
+          required:
+            - origin
+          properties:
+            origin:
+              type: string
+              enum:
+                - SYSTEM
+                - USER
+            createdByUserUid:
+              type: string
+              pattern: '^[a-z0-9]{12}$'
+              nullable: true
+              description: Unique identifier of a user, or `null` when not recorded.
+            createdDate:
+              type: string
+              format: date-time
+              nullable: true
+              description: 'ISO 8601 UTC timestamp, or `null` when not recorded.'
+            modifiedByUserUid:
+              type: string
+              pattern: '^[a-z0-9]{12}$'
+              nullable: true
+              description: Unique identifier of a user, or `null` when not recorded.
+            modifiedDate:
+              type: string
+              format: date-time
+              nullable: true
+              description: 'ISO 8601 UTC timestamp, or `null` when not recorded.'
+    AccountDefaultRuleListResponse:
+      type: object
+      description: 'The success envelope of the account default list. `data.items` holds every account default rule in a fixed category order; `data.totalCount` is their number.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              type: object
+              required:
+                - totalCount
+                - items
+              properties:
+                totalCount:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AccountDefaultRule'
+    DefaultStyleRuleSet:
+      type: object
+      description: 'A locale pair''s default style rule set: the account-level set that serves the pair when no linguistic package applies. A pair has at most one; without one, those resolutions merge only the account default rules and the Smartling defaults.'
+      required:
+        - localePairId
+        - styleRuleSetUid
+      properties:
+        localePairId:
+          $ref: '#/components/schemas/LocalePairId'
+        styleRuleSetUid:
+          type: string
+          nullable: true
+          description: 'The pair''s default set, or `null` when it has none.'
+    DefaultStyleRuleSetResponse:
+      type: object
+      description: 'The success envelope of reading a locale pair''s default style rule set; `data` names the set, if the pair has one.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              $ref: '#/components/schemas/DefaultStyleRuleSet'
+    LinguisticPackage:
+      type: object
+      description: 'A linguistic package linked to a style rule set. `name` is the package''s name, or `null` when it is not available.'
+      required:
+        - linguisticPackageUid
+      properties:
+        linguisticPackageUid:
+          type: string
+          description: |
+            Named like every other identifier in this API, so an item read from a list is usable
+            as-is in a `/accounts/{accountUid}/linguistic-packages/{linguisticPackageUid}/...` request.
+        name:
+          type: string
+          nullable: true
+    LinguisticPackageListResponse:
+      type: object
+      description: 'The success envelope of a style rule set''s link list; `data.items` holds the linked packages sorted by `linguisticPackageUid`, and `data.totalCount` their number.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              type: object
+              required:
+                - totalCount
+                - items
+              properties:
+                totalCount:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LinguisticPackage'
+    LinguisticPackageStyleRuleSetListResponse:
+      type: object
+      description: 'The success envelope of a linguistic package''s style rule sets; `data.items` holds one `StyleRuleSet` per target locale of the package that has one, sorted by `targetLocaleId`, and `data.totalCount` their number.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              type: object
+              required:
+                - totalCount
+                - items
+              properties:
+                totalCount:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StyleRuleSet'
+    LocalePairId:
+      type: string
+      description: |
+        `{sourceLanguageId}:{targetLocaleId}`, e.g. `en:uk-UA`. A colon separates the halves
+        because either may contain `-`.
+
+        This is the identifier of a locale pair everywhere a single pair is selected — as a path
+        segment or as a query parameter — and it is returned on every entity that has a pair, so
+        an id read out of a response can be used in the next request unchanged. Filters that
+        narrow along one axis (`sourceLanguageIds`, `targetLocaleIds`) keep the halves separate,
+        because a pair id cannot express them.
+      pattern: '^[a-z]{2,3}:[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
+      example: 'en:uk-UA'
+    ResolvedRule:
+      description: 'One category of a merged view: the value that won when the layers were merged, and where it came from. `sourceStyleRuleSetUid` and `customized` tell a Smartling default (`null`, `false`) from an account default rule (`null`, `true`) and from a style rule set''s own value (that set''s uid, `true`).'
+      allOf:
+        - $ref: '#/components/schemas/Rule'
+        - type: object
+          required:
+            - sourceStyleRuleSetUid
+            - customized
+          properties:
+            sourceStyleRuleSetUid:
+              type: string
+              nullable: true
+              description: |
+                The style rule set that supplied the winning value, or `null` when it came
+                from a Smartling default or an account default rule.
+            customized:
+              type: boolean
+              description: |
+                `true` when the value comes from the account default rules or a style rule set;
+                `false` when it is a Smartling default. It does not say which style rule set: compare `sourceStyleRuleSetUid` for that.
+    ResolvedRuleListResponse:
+      type: object
+      description: 'The success envelope of both resolved-rules reads, for a locale pair and for a style rule set. `data.items` holds one entry per category that has a value, in a fixed category order, and `data.totalCount` their number; the list is not paged. On the pair read, `includeEmptyRules=true` appends the other categories with `value: null`.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              type: object
+              required:
+                - totalCount
+                - items
+              properties:
+                totalCount:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ResolvedRule'
+    ResponseCode:
+      type: string
+      description: 'The code of a success envelope; errors use the shared error envelopes.'
+      enum:
+        - SUCCESS
+    Rule:
+      type: object
+      description: 'One rule: a category, identified by `categoryCode` with its display name and a description of what the category covers, and the rule text in `value`. `categoryName` is the label the CSV files use in their `Category` column. `value` is `null` for a category that holds no rule.'
+      required:
+        - categoryCode
+        - categoryName
+        - categoryDescription
+        - value
+      properties:
+        categoryCode:
+          type: string
+          example: TONE
+        categoryName:
+          type: string
+          example: Tone
+        categoryDescription:
+          type: string
+          nullable: true
+        value:
+          type: string
+          nullable: true
+          example: Formal
+    StyleRuleSet:
+      type: object
+      description: 'A style rule set: one account''s rules for one locale pair. With `linguisticPackages` empty it is account-level and serves the pair only while `defaultForLocalePair` is `true`; with packages linked it is package-scoped and serves only those packages. A row with `smartlingDefault: true` is synthetic: it stands for the Smartling default of an account locale pair (the pair has Smartling defaults of its own, or the account has account default rules), and has `null` uid and audit fields. The list, and a linguistic package''s style rule sets for a locale with no set linked to the package, show one for a pair with no default set, since that is what resolution reaches.'
+      required:
+        - styleRuleSetUid
+        - name
+        - localePairId
+        - sourceLanguageId
+        - targetLocaleId
+        - linguisticPackages
+        - smartlingDefault
+        - defaultForLocalePair
+      properties:
+        styleRuleSetUid:
+          type: string
+          nullable: true
+          description: |
+            `null` for a synthetic row (`smartlingDefault: true`): a locale pair's Smartling default, because the
+            pair has Smartling defaults of its own or because the account has account default rules.
+            Those rows have no account-scoped entity behind them, so they are not addressable under
+            `/accounts/{accountUid}/style-rule-sets/{styleRuleSetUid}`; use `GET /accounts/{accountUid}/resolved-rules` for the
+            merged view of the pair.
+            Always non-null when `smartlingDefault` is `false`.
+        name:
+          type: string
+        localePairId:
+          allOf:
+            - $ref: '#/components/schemas/LocalePairId'
+          description: |
+            The pair's own identifier, for every call that selects one pair
+            (`GET /accounts/{accountUid}/resolved-rules`,
+            `GET /accounts/{accountUid}/locale-pairs/{localePairId}/default-style-rule-set`). Always
+            present, including on a `smartlingDefault` row whose `styleRuleSetUid` is `null`, where it is the only handle the row has.
+        sourceLanguageId:
+          type: string
+          description: |
+            Language id, e.g. `en`: a language, not a locale. Returned alongside `localePairId`
+            so a client can display or filter on one half without splitting the id.
+        targetLocaleId:
+          $ref: '../api_common.yaml#/components/schemas/LocaleId'
+        linguisticPackages:
+          type: array
+          description: |
+            The linguistic packages the set is linked to; empty for an account-level set.
+          items:
+            $ref: '#/components/schemas/LinguisticPackage'
+        smartlingDefault:
+          type: boolean
+          description: |
+            `true` for a synthetic row: the pair has no default set, so only the Smartling defaults
+            and the account default rules apply.
+        defaultForLocalePair:
+          type: boolean
+        createdByUserUid:
+          type: string
+          pattern: '^[a-z0-9]{12}$'
+          nullable: true
+          description: Unique identifier of a user, or `null` on a synthetic row.
+        createdDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'ISO 8601 UTC timestamp, or `null` on a synthetic row.'
+        modifiedByUserUid:
+          type: string
+          pattern: '^[a-z0-9]{12}$'
+          nullable: true
+          description: Unique identifier of a user, or `null` on a synthetic row.
+        modifiedDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'ISO 8601 UTC timestamp, or `null` on a synthetic row.'
+    StyleRuleSetListResponse:
+      type: object
+      description: 'The success envelope of the style rule set list. `data.items` is one page of the account''s sets and synthetic `smartlingDefault` rows, ordered by source language, target locale, account-level rows before package-scoped sets, then name; `data.totalCount` counts every row that matches the filters.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              type: object
+              required:
+                - totalCount
+                - items
+              properties:
+                totalCount:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StyleRuleSet'
+    StyleRuleSetResponse:
+      type: object
+      description: 'The success envelope of reading a style rule set; `data` is the set.'
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          required:
+            - code
+            - data
+          properties:
+            code:
+              $ref: '#/components/schemas/ResponseCode'
+            data:
+              $ref: '#/components/schemas/StyleRuleSet'
